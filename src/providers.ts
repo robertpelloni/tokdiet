@@ -89,6 +89,14 @@ function hasCacheControl(v: unknown): boolean {
   return isObject(v) && isObject(v.cache_control);
 }
 
+/**
+ * Extract an upstream override from the `x-ctxgov-upstream` header if present.
+ */
+function upstreamOverride(meta?: RequestMeta): string | undefined {
+  const h = meta?.headers['x-ctxgov-upstream'];
+  return typeof h === 'string' && h.length > 0 ? stripTrailingSlash(h) : undefined;
+}
+
 // ─────────────────────────────────────────────────────────────────────────────
 // AnthropicAdapter
 // ─────────────────────────────────────────────────────────────────────────────
@@ -107,9 +115,10 @@ export class AnthropicAdapter implements ProviderAdapter {
     return false;
   }
 
-  upstreamBaseUrl(env: NodeJS.ProcessEnv): string {
-    return stripTrailingSlash(
-      env.TOKDIET_ANTHROPIC_UPSTREAM || env.CTXGOV_ANTHROPIC_UPSTREAM || 'https://api.anthropic.com',
+  upstreamBaseUrl(env: NodeJS.ProcessEnv, meta?: RequestMeta): string {
+    return (
+      upstreamOverride(meta) ||
+      stripTrailingSlash(env.TOKDIET_ANTHROPIC_UPSTREAM || env.CTXGOV_ANTHROPIC_UPSTREAM || 'https://api.anthropic.com')
     );
   }
 
@@ -381,9 +390,10 @@ export class OpenAIAdapter implements ProviderAdapter {
     return (meta.path ?? '').endsWith('/chat/completions');
   }
 
-  upstreamBaseUrl(env: NodeJS.ProcessEnv): string {
-    return stripTrailingSlash(
-      env.TOKDIET_OPENAI_UPSTREAM || env.CTXGOV_OPENAI_UPSTREAM || 'https://api.openai.com',
+  upstreamBaseUrl(env: NodeJS.ProcessEnv, meta?: RequestMeta): string {
+    return (
+      upstreamOverride(meta) ||
+      stripTrailingSlash(env.TOKDIET_OPENAI_UPSTREAM || env.CTXGOV_OPENAI_UPSTREAM || 'https://api.openai.com')
     );
   }
 
@@ -577,11 +587,14 @@ export class GeminiAdapter implements ProviderAdapter {
     );
   }
 
-  upstreamBaseUrl(env: NodeJS.ProcessEnv): string {
-    return stripTrailingSlash(
-      env.TOKDIET_GEMINI_UPSTREAM ||
-        env.CTXGOV_GEMINI_UPSTREAM ||
-        'https://generativelanguage.googleapis.com',
+  upstreamBaseUrl(env: NodeJS.ProcessEnv, meta?: RequestMeta): string {
+    return (
+      upstreamOverride(meta) ||
+      stripTrailingSlash(
+        env.TOKDIET_GEMINI_UPSTREAM ||
+          env.CTXGOV_GEMINI_UPSTREAM ||
+          'https://generativelanguage.googleapis.com',
+      )
     );
   }
 

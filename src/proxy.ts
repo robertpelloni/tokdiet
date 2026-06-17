@@ -429,7 +429,7 @@ export function startProxy(opts: StartProxyOptions): ProxyHandle {
     query: string,
     adapter?: ProviderAdapter,
   ): Promise<void> {
-    const base = (adapter ?? anthropicAdapter).upstreamBaseUrl(process.env);
+    const base = (adapter ?? anthropicAdapter).upstreamBaseUrl(process.env, { method: req.method ?? 'POST', path, headers: inboundHeaders });
     const url = base + path + query;
     const headers = buildForwardHeaders(inboundHeaders, rawBody.length);
     try {
@@ -597,7 +597,7 @@ export function startProxy(opts: StartProxyOptions): ProxyHandle {
     let upstreamMs = 0;
     const outBuf = Buffer.from(JSON.stringify(workingBody), 'utf8');
     const fwdHeaders = buildForwardHeaders(meta.headers, outBuf.length);
-    const upstreamUrl = adapter.upstreamBaseUrl(process.env) + path + query;
+    const upstreamUrl = adapter.upstreamBaseUrl(process.env, meta) + path + query;
 
     const upstreamStart = Date.now();
     const upstream = await undiciRequest(upstreamUrl, {
@@ -873,7 +873,7 @@ export function startProxy(opts: StartProxyOptions): ProxyHandle {
 
       const outBuf = Buffer.from(JSON.stringify(baselineBody), 'utf8');
       const headers = buildForwardHeaders(args.inboundHeaders, outBuf.length);
-      const url = args.adapter.upstreamBaseUrl(process.env) + path + query;
+      const url = args.adapter.upstreamBaseUrl(process.env, { method: 'POST', path, headers: args.inboundHeaders }) + path + query;
 
       const res = await undiciRequest(url, { method: 'POST', headers, body: outBuf });
       const respBuf = Buffer.from(await res.body.arrayBuffer());
@@ -995,7 +995,7 @@ export function startProxy(opts: StartProxyOptions): ProxyHandle {
 
     const outBuf = Buffer.from(JSON.stringify(resendBody), 'utf8');
     const headers = buildForwardHeaders(args.inboundHeaders, outBuf.length);
-    const url = args.adapter.upstreamBaseUrl(process.env) + path + query;
+    const url = args.adapter.upstreamBaseUrl(process.env, { method: 'POST', path, headers: args.inboundHeaders }) + path + query;
 
     const resendStart = Date.now();
     const res = await undiciRequest(url, { method: 'POST', headers, body: outBuf });

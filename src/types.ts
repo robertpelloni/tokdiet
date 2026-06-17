@@ -125,7 +125,7 @@ export interface ProviderAdapter {
   /** True if this adapter should handle the given request. */
   matches(meta: RequestMeta, body: unknown): boolean;
   /** Upstream origin to forward to (no trailing slash), honoring env overrides. */
-  upstreamBaseUrl(env: NodeJS.ProcessEnv): string;
+  upstreamBaseUrl(env: NodeJS.ProcessEnv, meta?: RequestMeta): string;
   /** Model id. For Gemini the model lives in the URL path, hence optional `meta`. */
   getModel(body: unknown, meta?: RequestMeta): string | undefined;
   isStreaming(body: unknown): boolean;
