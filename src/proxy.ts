@@ -397,8 +397,9 @@ export function startProxy(opts: StartProxyOptions): ProxyHandle {
           method: 'POST',
           headers: { 'content-type': 'application/json', 'anthropic-version': '2023-06-01' },
           body: JSON.stringify(body),
-        });
-        const text = await res.body.text();
+          headersTimeout: 900000,
+          bodyTimeout: 900000,
+        });        const text = await res.body.text();
         const json: unknown = JSON.parse(text);
         return anthropicAdapter.extractAnswerText(json);
       } catch {
@@ -418,6 +419,10 @@ export function startProxy(opts: StartProxyOptions): ProxyHandle {
       }
     });
   });
+  server.timeout = 900000;
+  server.headersTimeout = 900000;
+  server.requestTimeout = 900000;
+  server.keepAliveTimeout = 900000;
 
   /** Forward the raw inbound bytes upstream untouched and stream the reply back. */
   async function transparentPassthrough(
@@ -433,10 +438,12 @@ export function startProxy(opts: StartProxyOptions): ProxyHandle {
     const url = base + path + query;
     const headers = buildForwardHeaders(inboundHeaders, rawBody.length);
     try {
-      const upstream = await undiciRequest(url, {
+      const res = await undiciRequest(url, {
         method: httpMethod(req.method),
         headers,
         body: rawBody.length > 0 ? rawBody : undefined,
+        headersTimeout: 900000,
+        bodyTimeout: 900000,
       });
       if (!res.headersSent) {
         res.writeHead(upstream.statusCode, outboundHeaders(upstream.headers));
@@ -604,6 +611,8 @@ export function startProxy(opts: StartProxyOptions): ProxyHandle {
       method: httpMethod(req.method),
       headers: fwdHeaders,
       body: outBuf,
+      headersTimeout: 900000,
+      bodyTimeout: 900000,
     });
     // Time-to-headers counts as upstream latency; body-read time is added below.
     upstreamMs += Date.now() - upstreamStart;
@@ -875,7 +884,13 @@ export function startProxy(opts: StartProxyOptions): ProxyHandle {
       const headers = buildForwardHeaders(args.inboundHeaders, outBuf.length);
       const url = args.adapter.upstreamBaseUrl(process.env, { method: 'POST', path, headers: args.inboundHeaders }) + path + query;
 
-      const res = await undiciRequest(url, { method: 'POST', headers, body: outBuf });
+      const res = await undiciRequest(url, {
+      method: 'POST',
+      headers,
+      body: outBuf,
+      headersTimeout: 900000,
+      bodyTimeout: 900000,
+    });
       const respBuf = Buffer.from(await res.body.arrayBuffer());
       const json = tryParseJson(respBuf);
 
@@ -998,7 +1013,13 @@ export function startProxy(opts: StartProxyOptions): ProxyHandle {
     const url = args.adapter.upstreamBaseUrl(process.env, { method: 'POST', path, headers: args.inboundHeaders }) + path + query;
 
     const resendStart = Date.now();
-    const res = await undiciRequest(url, { method: 'POST', headers, body: outBuf });
+    const res = await undiciRequest(url, {
+      method: 'POST',
+      headers,
+      body: outBuf,
+      headersTimeout: 900000,
+      bodyTimeout: 900000,
+    });
     const respBuf = Buffer.from(await res.body.arrayBuffer());
     const upstreamMs = Date.now() - resendStart;
 
@@ -1082,8 +1103,9 @@ export function startProxy(opts: StartProxyOptions): ProxyHandle {
           method: 'POST',
           headers: { 'content-type': 'application/json', 'anthropic-version': '2023-06-01' },
           body: JSON.stringify(body),
-        });
-        const json: unknown = JSON.parse(await res.body.text());
+          headersTimeout: 900000,
+          bodyTimeout: 900000,
+        });        const json: unknown = JSON.parse(await res.body.text());
         const out = anthropicAdapter.extractAnswerText(json);
         return out && out.length > 0 ? out : text;
       } catch {
